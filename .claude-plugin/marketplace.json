@@ -1,0 +1,15 @@
+{
+  "name": "idea-to-spec-skill",
+  "description": "Skills for turning a project idea into a spec and an agent-ready doc set",
+  "owner": {
+    "name": "Punkachu",
+    "url": "https://github.com/Punkachu"
+  },
+  "plugins": [
+    {
+      "name": "idea-to-spec",
+      "source": "./",
+      "description": "Interview an idea into a design spec, then split it into AGENTS.md and project docs"
+    }
+  ]
+}

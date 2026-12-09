@@ -1,0 +1,13 @@
+{
+  "name": "idea-to-spec",
+  "version": "1.0.0",
+  "description": "From a bare project idea to an agent-ready doc set: an interview that produces a complete design spec, then a split of that spec into AGENTS.md, RULES, TASKS and docs/.",
+  "author": {
+    "name": "Punkachu",
+    "url": "https://github.com/Punkachu"
+  },
+  "homepage": "https://github.com/Punkachu/idea-to-spec-skill",
+  "repository": "https://github.com/Punkachu/idea-to-spec-skill",
+  "license": "Apache-2.0",
+  "keywords": ["spec", "prd", "agents-md", "documentation", "brainstorming", "ai-coding"]
+}

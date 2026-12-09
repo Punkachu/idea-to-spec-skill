@@ -1,6 +1,6 @@
 {
   "name": "idea-to-spec",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "From a bare project idea to an agent-ready doc set: an interview that produces a complete design spec, then a split of that spec into AGENTS.md, RULES, TASKS and docs/.",
   "author": {
     "name": "Punkachu",

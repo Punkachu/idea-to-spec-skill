@@ -4,13 +4,13 @@ Two Claude skills that take a software project from a bare idea to a doc set an 
 
 ```
 idea ──► idea-to-spec ──► design spec ──► project-doc-pack ──► AGENTS.md + RULES + TASKS + docs/
-         (interview)      (approved)      (split)              (ready for planning and code)
+         (interview)      (approved)      (split)              + .claude/settings.json (when needed)
 ```
 
 | Skill | Use it when | You get |
 |---|---|---|
-| **idea-to-spec** | You have an idea and no spec, PRD or AGENTS.md | One design spec, every decision tagged by where it came from, plus riskiest assumptions and open questions |
-| **project-doc-pack** | You have one long AGENTS.md, CLAUDE.md or spec, or idea-to-spec just produced one | A short AGENTS.md router, plus README, RULES, TASKS and `docs/` (PRD, ARCHITECTURE, DATABASE, API, SECURITY, TEST_PLAN, DEPLOYMENT, DECISIONS, MEMORY), sized to the project |
+| **idea-to-spec** | You have an idea and no spec, PRD or AGENTS.md | One design spec: every decision tagged by where it came from, success criteria written as pass/fail checks, riskiest assumptions, open questions, and each "never" rule marked as a product rule or an agent action |
+| **project-doc-pack** | You have one long AGENTS.md, CLAUDE.md or spec, or idea-to-spec just produced one | A short AGENTS.md router, plus README, RULES, TASKS and `docs/` (PRD, ARCHITECTURE, DATABASE, API, SECURITY, TEST_PLAN, DEPLOYMENT, DECISIONS, MEMORY), sized to the project. When the project has secrets, a deploy target, user data or similar, also a `.claude/settings.json` with deny rules, push checkpoints, sandbox and verification hooks |
 
 ## Install
 
@@ -78,6 +78,25 @@ project-doc-pack lists every fact in the source, gives each one exactly one owne
 | `[assumed]` | A cheap default Claude applied, listed so you can challenge it |
 | `[open]` | Deferred; listed in Open questions with who answers it and by when |
 
+### Agent guardrails: where each rule lives
+
+A rule written in a doc is easy for an agent to forget. When the project needs it (secrets on disk, a production deploy, a remote database, personal data, payments, third-party data flows, or a public repo), the skills put each "never" rule in the firmest place that can enforce it. A local prototype with none of these gets no settings file.
+
+| Kind of rule | Where it goes | Example |
+|---|---|---|
+| Something the app must never do | code + tests, listed in RULES.md | "a calendar day can't open before its date" |
+| A tool call the agent must never make | `permissions.deny` in `.claude/settings.json` | reading `.env`, force-push, the prod deploy command |
+| An action that needs your yes first | `permissions.ask` in `.claude/settings.json` | `git push`, `gh pr create` |
+| Shell commands must not read secrets or reach unknown hosts | `sandbox` in `.claude/settings.json` | test runs that install packages |
+| A judgment rule for auto mode | `autoMode` block in **your** `~/.claude/settings.json` (Claude Code ignores it inside the repo); the skill writes it into `docs/SECURITY.md` for you to paste or apply with `/auto-mode-setup` | "never send user data to services not in DEPLOYMENT.md" |
+| "Done" means the checks pass | hooks that exit with code 2 (`.claude/hooks/gate.sh`) | full test suite before Claude stops |
+
+Two things that catch people out:
+- In auto mode, Claude can push to the repo you're working in, including the default branch, without asking. The generated `permissions.ask` rule for `git push` adds the checkpoint.
+- Most test runners exit with code 1 on failure, and hooks only block on exit code 2. `gate.sh` converts any failure to 2.
+
+The generated docs use plain sentences instead of IMPORTANT/NEVER in capitals, and AGENTS.md keeps only what an agent can't learn from the code. Once code exists, run `/doctor prompt-audit` in Claude Code to find instruction lines that went stale.
+
 ### Keeping the handoff order with Superpowers
 
 `superpowers:brainstorming` says that only `writing-plans` may run after a spec is approved, so Claude can skip project-doc-pack at that point. To keep the docs step, add this line to your project's or user `CLAUDE.md`:
@@ -98,6 +117,7 @@ skills/
     references/question-bank.md   coverage checklist + spec skeleton
   project-doc-pack/
     SKILL.md            includes the file-ownership table, skeletons and the link checker
+    references/guardrails.md      deny/ask/sandbox/auto mode/hook rules and templates
 ```
 
 ## Develop

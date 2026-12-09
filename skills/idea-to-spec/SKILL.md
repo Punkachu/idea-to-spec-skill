@@ -40,7 +40,9 @@ digraph idea_to_spec {
    - **Provenance tag on every decision:** `[decided]` the user said it · `[accepted]` you proposed it, the user agreed · `[assumed]` a cheap default you applied · `[open]` deferred. Later readers need to know which choices came from the project owner.
    - **Riskiest assumptions** — what must be true for this to work that nobody has confirmed, and the cheapest check for each.
    - **Out of scope** stated explicitly.
-   - **Rules that must never break**, each with its reason.
+   - **Success criteria as checks** that pass or fail, each with how it's verified (a command, a test, a manual step). "Fast" or "easy to use" isn't checkable; "the core journey's end-to-end test passes" is.
+   - **Rules that must never break**, each with its reason and a kind: **product** (the app must never do it, so it becomes code + tests) or **agent action** (a coding agent could do it while building: read secrets, push, deploy, run migrations, send data out). For agent actions, suggest where it will be enforced, using the table in the question bank. `project-doc-pack` turns these into `.claude/settings.json` rules.
+   - **Agent guardrails** section only when a trigger from question-bank §10 is present (secrets, prod deploys, a remote database, personal data, payments, third-party data flows, a public repo). With no trigger, write "None needed yet" rather than an empty table.
 5. **Self-review:** brainstorming's four checks, plus: every checklist area is answered, `[assumed]`, or `[open]`. An `[open]` item is allowed (brainstorming's "no TBD" check is satisfied by an owner and a "needed by" date in Open questions); a silently missing area is not.
 6. **User reviews the written spec** — brainstorming's gate, unchanged.
 7. **After approval, run `project-doc-pack` on the spec, then `superpowers:writing-plans`.** Brainstorming normally goes straight to writing-plans and forbids other skills in between; that rule exists to stop implementation starting early. `project-doc-pack` writes documentation only — no code, scaffolding or dependencies — and the plan is better when it can point at RULES and TASKS. Say in one line that you're inserting this step, so the user can skip it.
@@ -63,3 +65,6 @@ These sharpen brainstorming's "YAGNI ruthlessly" for someone with only an idea:
 | "The user is excited, I'll skip the riskiest-assumption question" | That's exactly when it matters most. Ask it. |
 | "I'll fill the company name / date myself so the spec looks complete" | Invented facts become rules agents follow. Mark `[open]`. |
 | "Spec approved, I'll go straight to writing-plans" | Run project-doc-pack first unless the user said to skip it. |
+| "Every project needs a deny list" | Only projects with a trigger do. A local prototype with no secrets or deploy target gets none. |
+| "This rule matters, so I'll write it in capitals" | Plain sentences with a reason work better; firmness comes from enforcing it in settings, hooks or tests. |
+| "'Never show another tenant's data' goes in the deny list" | That's a product rule: code and tests. Deny rules are for what the coding agent might do. |

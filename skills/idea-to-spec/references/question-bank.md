@@ -30,6 +30,9 @@ Use this during brainstorming's clarifying-questions step. It's a checklist of a
 |---|---|
 | How will you know it worked? Numbers if possible. | PRD §Goals, TEST_PLAN manual checklist |
 | What would make it a failure even if it ships? | PRD §Goals |
+| For each criterion: what check proves it, and what does passing look like? | TEST_PLAN verification gates |
+
+Rewrite each criterion as a check that passes or fails (a command, a test, a manual step). An agent can verify "the core journey's end-to-end test passes" but not "feels fast"; vague criteria end up unverified.
 
 ### 5. Deadline and constraints → PRD, TASKS, DEPLOYMENT
 | Ask | Feeds |
@@ -62,14 +65,34 @@ Use this during brainstorming's clarifying-questions step. It's a checklist of a
 ### 9. Stack and hosting → ARCHITECTURE, DECISIONS, DEPLOYMENT
 Recommend one stack that fits the constraints and the builder's skills, with one rejected alternative and why. Ask only: "any language/platform you must or won't use?"
 
-### 10. Never-break rules → RULES
+### 10. Never-break rules and agent guardrails → RULES, SECURITY, `.claude/settings.json`
 | Ask | Feeds |
 |---|---|
 | What must never happen? (data leak, wrong charge, early reveal…) | RULES with "why" |
 | What would embarrass you in front of the first customer? | RULES, TEST_PLAN |
+| While an AI agent builds this, what should it never do, even if asked? (read the real `.env`, push to main, deploy to prod, touch the live database, send data to an outside API) | RULES (agent action), settings |
+| Where will code be pushed and deployed, and which hosts, buckets or databases are yours? *Ask only when a trigger below is present.* | SECURITY auto mode block (`environment`) |
+
+**Classify every rule** you collect:
+- **Product rule**: the app must never do it ("a day can't open early", "a user never sees another tenant's data"). Enforced by code and tests.
+- **Agent action**: the coding agent could do it while working. Enforced by Claude Code settings.
+
+**Triggers.** Collect agent-action rules and the environment question only when at least one is present: secrets on disk, production deploys or infrastructure, a remote database, personal or regulated data, payments, third-party data flows, a public repository. No trigger means no guardrails section, and that's fine for a local prototype.
+
+**Where an agent-action rule will live** (write it in the spec's "Enforced by" column; `project-doc-pack` builds the files):
+
+| Rule shape | Layer | Example |
+|---|---|---|
+| A tool call that must never run | `permissions.deny` in `.claude/settings.json` | reading `.env`, `git push --force`, the prod deploy command |
+| An action that needs a human yes first | `permissions.ask` in `.claude/settings.json` | `git push`, opening a PR, a staging deploy |
+| Shell commands must not read secrets or reach unknown hosts | `sandbox` in `.claude/settings.json` | test runs that install third-party packages |
+| A judgment rule in prose for auto mode | `autoMode.hard_deny` / `soft_deny` in the user's `~/.claude/settings.json` (never the repo: the classifier ignores it there) | "never send user data to services not in DEPLOYMENT.md" |
+| "Done" must mean the checks pass | hook that exits with code 2 | full test suite before Claude stops |
+
+Note for the user when relevant: in auto mode Claude can push to the working repo, including the default branch, without asking unless an ask rule exists. A push checkpoint belongs in the spec whenever a remote exists.
 
 ### 11. Ops → TEST_PLAN, DEPLOYMENT
-Default: unit + integration tests on the rules from step 10, one end-to-end test of the core journey, CI on every PR, preview + production environments, uptime check. Ask only about expected load, peak times, and who gets paged.
+Default: unit + integration tests on the rules from step 10, one end-to-end test of the core journey, CI on every PR, preview + production environments, uptime check. Ask only about expected load, peak times, and who gets paged. Once the stack is chosen, name the exact lint and test commands: they become the verification hooks (lint after edits, fast tests when a task completes, the full suite before Claude stops).
 
 ## Spec skeleton
 
@@ -83,15 +106,16 @@ Default: unit + integration tests on the rules from step 10, one end-to-end test
 ## 1. Problem and current workaround
 ## 2. Users, buyer, core journey
 ## 3. Scope (MVP | later | never)
-## 4. Success criteria
+## 4. Success criteria (criterion | check | passing means)
 ## 5. Deadline and constraints
 ## 6. Riskiest assumptions (assumption | check | by when)
 ## 7. Data and personal data (entity | fields | retention)
 ## 8. Access and roles
 ## 9. Architecture and stack (+ rejected options)
-## 10. Rules that must never break (rule | why)
-## 11. Testing, deployment, monitoring
-## 12. Decisions log (topic | decision | tag)
-## 13. Open questions (question | who answers | needed by)
+## 10. Rules that must never break (rule | why | kind: product / agent action | enforced by)
+## 11. Agent guardrails — triggers found; trusted environment (repos, hosts, buckets, prod targets); or "None needed yet"
+## 12. Testing, deployment, monitoring (incl. exact lint/test commands)
+## 13. Decisions log (topic | decision | tag)
+## 14. Open questions (question | who answers | needed by)
 ```
 Every section starts as `OPEN`. Write answers in as they come; don't batch.

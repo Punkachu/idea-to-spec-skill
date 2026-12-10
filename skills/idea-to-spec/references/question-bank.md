@@ -94,6 +94,21 @@ Note for the user when relevant: in auto mode Claude can push to the working rep
 ### 11. Ops → TEST_PLAN, DEPLOYMENT
 Default: unit + integration tests on the rules from step 10, one end-to-end test of the core journey, CI on every PR, preview + production environments, uptime check. Ask only about expected load, peak times, and who gets paged. Once the stack is chosen, name the exact lint and test commands: they become the verification hooks (lint after edits, fast tests when a task completes, the full suite before Claude stops).
 
+### 12. Review agents → `.claude/agents/`, AGENTS.md, CONTRIBUTING
+Derive these; don't ask about each one. A reviewer is a Claude Code subagent that checks a change against the project's docs with a fresh context, without the reasoning of whoever wrote the change.
+
+| Reviewer | Add when the spec has… |
+|---|---|
+| code | any code (almost always) |
+| security | a guardrail trigger from §10, or login, roles, multi-tenancy |
+| UX/UI | a user interface |
+| database | a schema that will change through migrations |
+| API | an HTTP API, internal or public |
+| privacy | regulated personal data (GDPR, HIPAA…) with retention rules |
+| performance | numeric load or latency targets |
+
+Tag each `[assumed]` with its trigger. Then ask once: "Is any other review needed before a change ships? For example brand copy, legal wording, or a domain expert's rules." Each answer becomes a custom reviewer with its own checks.
+
 ## Spec skeleton
 
 ```
@@ -115,7 +130,8 @@ Default: unit + integration tests on the rules from step 10, one end-to-end test
 ## 10. Rules that must never break (rule | why | kind: product / agent action | enforced by)
 ## 11. Agent guardrails — triggers found; trusted environment (repos, hosts, buckets, prod targets); or "None needed yet"
 ## 12. Testing, deployment, monitoring (incl. exact lint/test commands)
-## 13. Decisions log (topic | decision | tag)
-## 14. Open questions (question | who answers | needed by)
+## 13. Review agents (reviewer | trigger | checks beyond the defaults)
+## 14. Decisions log (topic | decision | tag)
+## 15. Open questions (question | who answers | needed by)
 ```
 Every section starts as `OPEN`. Write answers in as they come; don't batch.

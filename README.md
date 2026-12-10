@@ -4,13 +4,14 @@ Two Claude skills that take a software project from a bare idea to a doc set an 
 
 ```
 idea ──► idea-to-spec ──► design spec ──► project-doc-pack ──► AGENTS.md + RULES + TASKS + docs/
-         (interview)      (approved)      (split)              + .claude/settings.json (when needed)
+         (interview)      (approved)      (split)              + .claude/settings.json and
+                                                               .claude/agents/ reviewers (when needed)
 ```
 
 | Skill | Use it when | You get |
 |---|---|---|
 | **idea-to-spec** | You have an idea and no spec, PRD or AGENTS.md | One design spec: every decision tagged by where it came from, success criteria written as pass/fail checks, riskiest assumptions, open questions, and each "never" rule marked as a product rule or an agent action |
-| **project-doc-pack** | You have one long AGENTS.md, CLAUDE.md or spec, or idea-to-spec just produced one | A short AGENTS.md router, plus README, RULES, TASKS and `docs/` (PRD, ARCHITECTURE, DATABASE, API, SECURITY, TEST_PLAN, DEPLOYMENT, DECISIONS, MEMORY), sized to the project. When the project has secrets, a deploy target, user data or similar, also a `.claude/settings.json` with deny rules, push checkpoints, sandbox and verification hooks |
+| **project-doc-pack** | You have one long AGENTS.md, CLAUDE.md or spec, or idea-to-spec just produced one | A short AGENTS.md router, plus README, RULES, TASKS and `docs/` (PRD, ARCHITECTURE, DATABASE, API, SECURITY, TEST_PLAN, DEPLOYMENT, DECISIONS, MEMORY), sized to the project. When the project has secrets, a deploy target, user data or similar, also a `.claude/settings.json` with deny rules, push checkpoints, sandbox and verification hooks. Plus review agents in `.claude/agents/` (code review, and security, UX/UI, database, API, privacy or performance review when the project calls for them) |
 
 ## Install
 
@@ -97,6 +98,22 @@ Two things that catch people out:
 
 The generated docs use plain sentences instead of IMPORTANT/NEVER in capitals, and AGENTS.md keeps only what an agent can't learn from the code. Once code exists, run `/doctor prompt-audit` in Claude Code to find instruction lines that went stale.
 
+### Review agents
+
+project-doc-pack also writes the project's reviewers as Claude Code subagents in `.claude/agents/`. Each one starts with a fresh context, so it judges a change only by the diff and the project's docs, not by the reasoning of whoever wrote it. Each reviewer is read-only (no Edit or Write tools), cites a rule ID or doc section for every finding, and ends with PASS or CHANGES REQUESTED.
+
+| Reviewer | Added when the project has… | Checks a change against |
+|---|---|---|
+| `code-reviewer` | code (almost always) | RULES.md, ARCHITECTURE, TEST_PLAN |
+| `security-reviewer` | secrets, a deploy target, personal data, payments, logins or several tenants | SECURITY.md's threat table, RULES.md, `.claude/settings.json` |
+| `ux-ui-reviewer` | a user interface | DESIGN.md (states, copy, accessibility, responsive layout) |
+| `database-reviewer` | a schema with migrations | DATABASE.md |
+| `api-reviewer` | an HTTP API | API.md (paths, payloads, error codes) |
+| `privacy-reviewer` | regulated personal data with retention rules | SECURITY.md's data inventory |
+| `performance-reviewer` | numeric load or latency targets | PRD non-functional targets, ARCHITECTURE |
+
+A reviewer is added only when its trigger is there: each one runs on every matching change and costs tokens. idea-to-spec asks once whether you need any other review (brand copy, legal wording, a domain expert) and those become custom reviewers. AGENTS.md gets a "change touches X → ask this reviewer" table, so other coding agents can follow the same checklists by hand. In Claude Code, `/agents` lists them, and you can call one directly: `@"security-reviewer (agent)" review the login changes`.
+
 ### Keeping the handoff order with Superpowers
 
 `superpowers:brainstorming` says that only `writing-plans` may run after a spec is approved, so Claude can skip project-doc-pack at that point. To keep the docs step, add this line to your project's or user `CLAUDE.md`:
@@ -118,6 +135,7 @@ skills/
   project-doc-pack/
     SKILL.md            includes the file-ownership table, skeletons and the link checker
     references/guardrails.md      deny/ask/sandbox/auto mode/hook rules and templates
+    references/review-agents.md   which reviewers to add, the agent file template, each reviewer's checks
 ```
 
 ## Develop

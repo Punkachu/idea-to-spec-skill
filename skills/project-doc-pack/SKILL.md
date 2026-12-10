@@ -47,9 +47,11 @@ Also add a one-line `CLAUDE.md` containing `@AGENTS.md` so Claude Code loads the
 
 When Step 1 found a guardrail trigger, add `.claude/settings.json` (deny and ask rules, sandbox, hooks), plus `.claude/hooks/gate.sh` when the source names exact lint/test commands. Build both from `references/guardrails.md`. No trigger, no settings file.
 
+Pick the project's review agents (`.claude/agents/<name>.md`) from the trigger table in `references/review-agents.md`: `code-reviewer` for almost any project with code, then security, UX/UI, database, API, privacy or performance reviewers only when their trigger is in the source, plus any custom review the source asks for. Each reviewer costs tokens on every change, so don't add one without its trigger.
+
 ## Step 3 — Write the files
 
-Write in this order: PRD → ARCHITECTURE → DATABASE/API → SECURITY → DESIGN → RULES → `.claude/settings.json` → DECISIONS → TEST_PLAN → DEPLOYMENT → TASKS → MEMORY → CONTRIBUTING → CHANGELOG → README → AGENTS.md. Settings follow RULES because each deny or ask rule enforces a RULES entry; AGENTS.md comes last because it can only route to files that exist.
+Write in this order: PRD → ARCHITECTURE → DATABASE/API → SECURITY → DESIGN → RULES → `.claude/settings.json` → DECISIONS → TEST_PLAN → DEPLOYMENT → TASKS → MEMORY → CONTRIBUTING → CHANGELOG → README → `.claude/agents/` → AGENTS.md. Settings follow RULES because each deny or ask rule enforces a RULES entry; reviewers come after the docs they check against; AGENTS.md comes last because it can only route to files that exist.
 
 Rules while writing:
 - **One owner per fact.** Other files link to the owner (`see [DATABASE.md](docs/DATABASE.md#participants)`) instead of repeating it. Repetition is how docs start contradicting each other.
@@ -71,7 +73,7 @@ Keep it under ~100 lines. It contains only:
 1. **Read before you write:** MEMORY → TASKS → RULES, then a table "your task touches X → read Y".
 2. **Precedence:** docs are the spec; if code and doc disagree the doc wins unless DECISIONS.md records a later choice.
 3. **Commands** (exact, from the source).
-4. **How to work:** pick the first unchecked task, test first where the source asks for it, small changes, definition of done, which docs to update in the same change.
+4. **How to work:** pick the first unchecked task, test first where the source asks for it, small changes, definition of done, which docs to update in the same change. If review agents were written, a short **Reviews** table ("change touches X → ask `<agent>` to review"), and "the reviewers for the touched areas report PASS" in the definition of done.
 5. **Where code goes** (path table).
 6. **Stop and ask the human when…** (missing requirement, weakening a test, a new third-party data flow, changing a decision). Anything a setting can enforce (secrets, push, deploy) lives in `.claude/settings.json`, not here.
 7. **Guardrails:** one line saying what `.claude/settings.json` enforces and that `docs/SECURITY.md` holds the auto mode block for the user's own settings; then the 3–5 RULES entries no setting can express, in plain sentences with their R-ids. The auto mode classifier reads this file too, so plain sentences here steer it.
@@ -89,6 +91,7 @@ Add to MEMORY.md "Known pitfalls" (or as the last task of the first code milesto
 3. **No new facts:** every concrete value in the output traces to the source or is marked TBD.
 4. **No duplicates:** spot-check that tables/rules appear once and are linked elsewhere.
 5. **Guardrails**, if written: run the checks at the end of `references/guardrails.md` (settings JSON parses, no `autoMode` in the repo, `.env.example` stays readable, every rule names its layer).
+6. **Review agents**: run the checks at the end of `references/review-agents.md` (names match files, short descriptions, "Read first" paths exist, checks cite this project's rule IDs, no Edit/Write tools, AGENTS.md's Reviews table matches the files).
 
 ## Report
 
@@ -98,6 +101,7 @@ Tell the user, briefly:
 - Facts you couldn't place, if any.
 - Anything you marked TBD.
 - Guardrails: what `.claude/settings.json` now blocks or asks about, and that the auto mode block in `docs/SECURITY.md` only takes effect once they add it to `~/.claude/settings.json` (or via `/auto-mode-setup`). You don't edit their user settings yourself.
+- Review agents: which ones you wrote and the trigger for each, and that `/agents` in Claude Code lists them.
 
 Don't recap the file contents; they can open them.
 
@@ -116,8 +120,9 @@ Each file has one job. The "Owns" column decides where a fact goes during the St
 | `RULES.md` | Non-negotiable rules with IDs, a "why" and an "Enforced by" each | How-to steps, product scope |
 | `.claude/settings.json` | Enforcement of agent-action rules: `permissions.deny`/`ask`, `sandbox`, verification hooks | `autoMode` (ignored here; it goes in SECURITY.md for user settings), explanations |
 | `.claude/hooks/gate.sh` | The wrapper that turns a failed check into exit code 2 | Check logic (it runs the project's own commands) |
+| `.claude/agents/<name>.md` | One reviewer each: when to use it, what to read, what to check, the report format | The rules themselves (cite RULES IDs and doc sections) |
 | `TASKS.md` | Milestones with dates and "done when", ordered checkboxes, backlog | Why the tasks exist (PRD), how to do them (plans) |
-| `CONTRIBUTING.md` | Branches, commits, PR checklist, migration process, translation process, code style | Rules (link to RULES IDs) |
+| `CONTRIBUTING.md` | Branches, commits, PR checklist (including which review agents to run), migration process, translation process, code style | Rules (link to RULES IDs) |
 | `CHANGELOG.md` | Keep-a-Changelog history | Plans |
 | `.env.example` | Every env var name, commented, no values; which are server-only | Explanations longer than a line |
 | `.gitignore` | Local/private files kept out of git | — |
@@ -140,7 +145,7 @@ Each file has one job. The "Owns" column decides where a fact goes during the St
 (One line: who this is for; humans start at README.)
 ## 1. Read before you write   — ordered list + "task touches → read" table + precedence rule
 ## 2. Commands                — exact commands from the source
-## 3. How to work             — task pick, test-first, small changes, done checklist, docs to update
+## 3. How to work             — task pick, test-first, small changes, done checklist, docs to update, Reviews table
 ## 4. Where code goes         — path table
 ## 5. Stop and ask the human when
 ## 6. Guardrails              — what .claude/settings.json enforces + the few rules no setting can, plain sentences with R-ids
